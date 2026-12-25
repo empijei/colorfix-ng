@@ -74,6 +74,9 @@ web_modules/
 .cache
 .parcel-cache
 
+# TypeScript build output
+build/
+
 # Next.js build output
 .next
 out

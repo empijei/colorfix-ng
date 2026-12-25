@@ -1,0 +1,23 @@
+{
+  "name": "colorfix-ng",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsc && concurrently -k -n tsc,wds \"tsc --watch --preserveWatchOutput\" \"web-dev-server\"",
+    "build": "tsc && rollup -c",
+    "preview": "web-dev-server --root-dir dist --app-index dist/index.html --open",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lit": "^3.2.1"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.0.0",
+    "@web/dev-server": "^0.4.6",
+    "@web/rollup-plugin-html": "^2.1.0",
+    "concurrently": "^9.1.0",
+    "rollup": "^4.29.0",
+    "typescript": "^5.7.2"
+  }
+}
