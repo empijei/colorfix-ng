@@ -1,6 +1,10 @@
 import { LitElement, html, svg, css, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { cssColorToHsl, jitterColor } from "../lib/colors.js";
+import {
+  createPlateDotSampler,
+  type PlateAxis,
+} from "../lib/plate-colors.js";
 
 export interface IshiharaCircle {
   x: number;
@@ -13,11 +17,17 @@ export interface IshiharaCircle {
 export interface IshiharaOptions {
   /** Number (or short string) to embed in the plate */
   value: number | string;
-  /** Base CSS color for the number dots (e.g. "#e05a47") */
-  foregroundColor: string;
-  /** Base CSS color for the background dots (e.g. "#6fa86f") */
-  backgroundColor: string;
-  /** SVG viewBox width & height (default: 400) */
+  /** Cone-isolating or control axis (preferred for calibrated testing) */
+  axis?: PlateAxis;
+  /** Normalized contrast in [0, 1] when `axis` is set */
+  contrast?: number;
+  /** Polarity (+1 or -1) along the cone axis */
+  polarity?: 1 | -1;
+  /** Custom CSS color for number dots (used when `axis` is omitted) */
+  foregroundColor?: string;
+  /** Custom CSS color for background dots (used when `axis` is omitted) */
+  backgroundColor?: string;
+  /** Coordinate space width & height (default: 400) */
   size?: number;
   /** Optional seed for deterministic patterns */
   seed?: number;
@@ -25,21 +35,12 @@ export interface IshiharaOptions {
 
 /** Simple deterministic PRNG (Mulberry32) */
 function createRng(seed: number): () => number {
-  // Coerce seed to an unsigned 32-bit integer
   let a = seed >>> 0;
   return () => {
-    // Coerce to signed 32-bit int and advance by Mulberry32's Weyl constant
-    // (a large odd 32-bit prime-like increment that cycles through all 2^32 states)
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
-
-    // Bit-avalanche mixing: XOR-shift and multiply by odd numbers (`1 | a`, `61 | t`)
-    // to ensure small seed changes produce completely different outputs
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-
-    // Final shift, convert to unsigned 32-bit int, and divide by 2^32 (4294967296)
-    // to normalize the result into the half-open interval [0, 1)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
@@ -53,33 +54,21 @@ function createNumberMask(
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    // TODO: handle this error and surface it to the user.
-    throw new Error(
-      "Failed to acquire 2D canvas context to render Ishihara mask.",
-    );
-  }
+  if (!ctx) return () => false;
 
-  // Single digits can be taller (64% of plate diameter) without their corners touching the circular rim;
-  // multi-digit numbers start smaller (52%) to leave horizontal breathing room.
-  let fontSize = size * (text.length === 1 ? 0.64 : 0.52);
+  let fontSize = size * (text.length === 1 ? 0.64 : 0.5);
   const setFont = (px: number) => {
-    // Weight 900 (Black) ensures strokes are thick enough to fit multiple dots across their width
     ctx.font = `900 ${px}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
   };
   setFont(fontSize);
 
-  // Constrain text width to 68% of the diameter (~inscribed square width of 70.7% minus margin)
-  // so wide strings like "88" or "123" stay safely inside the circular plate
-  const maxWidth = size * 0.68;
+  const maxWidth = size * 0.66;
   const measured = ctx.measureText(text);
   if (measured.width > maxWidth) {
     fontSize *= maxWidth / measured.width;
     setFont(fontSize);
   }
 
-  // Optical vertical centering using font bounding metrics.
-  // 0.36 is a rough cap-height half-span fallback if the browser omits actualBoundingBox metrics.
   const metrics = ctx.measureText(text);
   const ascent = metrics.actualBoundingBoxAscent ?? fontSize * 0.36;
   const descent = metrics.actualBoundingBoxDescent ?? fontSize * 0.36;
@@ -96,8 +85,6 @@ function createNumberMask(
     const px = Math.round(x);
     const py = Math.round(y);
     if (px < 0 || py < 0 || px >= size || py >= size) return false;
-    // ImageData stores 4 bytes per pixel (R, G, B, A); offset +3 reads the alpha channel.
-    // Threshold > 128 (50% of 255) cleanly binarizes anti-aliased glyph edges.
     return data[(py * size + px) * 4 + 3] > 128;
   };
 }
@@ -105,37 +92,37 @@ function createNumberMask(
 /** Generates packed circles for an Ishihara plate */
 export function generateIshiharaCircles({
   value,
-  foregroundColor,
-  backgroundColor,
-  size = 400, // Arbitrary default coordinate space; large enough for clean mask rasterization
+  axis,
+  contrast = 1,
+  polarity = 1,
+  foregroundColor = "#e05a47",
+  backgroundColor = "#6fa86f",
+  size = 400,
   seed,
 }: IshiharaOptions): IshiharaCircle[] {
   const text = String(value);
-  // Deterministic fallback seed from the input string using a standard polynomial rolling hash
-  // (prime multiplier 31 avoids hash collisions; non-zero initial value 1337 avoids hashing "" to 0)
   const resolvedSeed =
     seed ??
     Array.from(text).reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 1337);
   const rng = createRng(resolvedSeed);
 
-  const fgHsl = cssColorToHsl(foregroundColor);
-  const bgHsl = cssColorToHsl(backgroundColor);
+  const sampleColor: (isNumber: boolean, r: () => number) => string = axis
+    ? createPlateDotSampler({ axis, contrast, polarity })
+    : (() => {
+        const fgHsl = cssColorToHsl(foregroundColor);
+        const bgHsl = cssColorToHsl(backgroundColor);
+        return (isNumber: boolean, r: () => number) =>
+          jitterColor(isNumber ? fgHsl : bgHsl, r);
+      })();
+
   const isInsideNumber = createNumberMask(text, size);
 
   const center = size / 2;
-  // 48.5% of size leaves a 1.5% margin around the plate so outer circles never clip the SVG viewBox
   const plateRadius = size * 0.485;
-  // Minimum gap between dots: 0.4% of plate size, floored at 1.2px so tiny plates don't merge dots together
   const padding = Math.max(1.2, size * 0.004);
-  // Largest dot radius (3.6% of size): big enough for authentic Ishihara variety,
-  // small enough that individual dots don't obscure digit strokes
   const maxRadius = size * 0.036;
-  // Smallest dot radius (0.8% of size): fills tight gaps and defines fine edges of the number
   const minRadius = size * 0.008;
 
-  // Spatial hash grid for O(1) collision lookups.
-  // Setting cell size to the max possible diameter (`maxRadius * 2`) + padding guarantees
-  // that any potentially overlapping circle must reside in the same cell or its 8 immediate neighbors.
   const cellSize = maxRadius * 2 + padding;
   const gridCols = Math.ceil(size / cellSize);
   const grid: IshiharaCircle[][] = Array.from(
@@ -155,7 +142,6 @@ export function generateIshiharaCircles({
     const col = Math.floor(x / cellSize);
     const row = Math.floor(y / cellSize);
 
-    // Check the 3x3 neighborhood of grid cells (offsets -1, 0, +1 on both axes)
     for (let dy = -1; dy <= 1; dy++) {
       const ny = row + dy;
       if (ny < 0 || ny >= gridCols) continue;
@@ -173,17 +159,13 @@ export function generateIshiharaCircles({
     return false;
   };
 
-  // Prevent medium/large circles from straddling the number boundary, which makes digits look blurry
   const straddlesBoundary = (
     x: number,
     y: number,
     r: number,
     centerHit: boolean,
   ): boolean => {
-    // Sample at 85% of the radius (just inside the rim) to allow a tiny bit of edge tolerance
     const sampleR = r * 0.85;
-    // Check 6 evenly spaced points around the circle (every 60°, i.e., PI / 3 radians)
-    // as a cheap approximation of the full perimeter
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3;
       const sx = x + Math.cos(angle) * sampleR;
@@ -193,22 +175,16 @@ export function generateIshiharaCircles({
     return false;
   };
 
-  // Pack in three passes from large to small for natural Ishihara density.
-  // Radii split the [0.008..0.036] range into three tiers; attempt counts ramp up
-  // (2500 -> 5000 -> 9500) because finding empty space gets exponentially harder as the plate fills.
   const passes = [
-    { minR: size * 0.022, maxR: maxRadius, attempts: 2500 },
-    { minR: size * 0.013, maxR: size * 0.022, attempts: 5000 },
-    { minR: minRadius, maxR: size * 0.013, attempts: 9500 },
+    { minR: size * 0.022, maxR: maxRadius, attempts: 2400 },
+    { minR: size * 0.013, maxR: size * 0.022, attempts: 4800 },
+    { minR: minRadius, maxR: size * 0.013, attempts: 9000 },
   ];
 
   for (const pass of passes) {
     for (let i = 0; i < pass.attempts; i++) {
       const r = pass.minR + rng() * (pass.maxR - pass.minR);
-      // Random angle in [0, 2π)
       const angle = rng() * Math.PI * 2;
-      // sqrt(rng()) compensates for polar area scaling so dots distribute uniformly
-      // across the disk instead of clumping toward the center
       const dist = Math.sqrt(rng()) * (plateRadius - r);
       const x = center + Math.cos(angle) * dist;
       const y = center + Math.sin(angle) * dist;
@@ -216,8 +192,6 @@ export function generateIshiharaCircles({
       if (overlapsExisting(x, y, r)) continue;
 
       const isNumber = isInsideNumber(x, y);
-      // Only let the smallest dots (<= 1.4x minRadius) straddle the glyph edge;
-      // rejecting larger straddling dots keeps the number silhouette crisp
       if (r > minRadius * 1.4 && straddlesBoundary(x, y, r, isNumber)) {
         continue;
       }
@@ -227,7 +201,7 @@ export function generateIshiharaCircles({
         y,
         r,
         isNumber,
-        fill: jitterColor(isNumber ? fgHsl : bgHsl, rng),
+        fill: sampleColor(isNumber, rng),
       };
 
       circles.push(circle);
@@ -236,6 +210,41 @@ export function generateIshiharaCircles({
   }
 
   return circles;
+}
+
+/**
+ * Renders an Ishihara plate onto an offscreen canvas so it can be uploaded
+ * directly as a WebGL2 texture in the live shader preview.
+ */
+export function renderIshiharaToCanvas(
+  options: IshiharaOptions,
+  canvasWidth = 640,
+  canvasHeight = 440,
+  bgColor = "#1f1f1f",
+): HTMLCanvasElement {
+  const plateSize = Math.min(canvasWidth, canvasHeight) * 0.92;
+  const circles = generateIshiharaCircles({ ...options, size: plateSize });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const offsetX = (canvasWidth - plateSize) / 2;
+  const offsetY = (canvasHeight - plateSize) / 2;
+
+  for (const c of circles) {
+    ctx.beginPath();
+    ctx.arc(offsetX + c.x, offsetY + c.y, c.r, 0, Math.PI * 2);
+    ctx.fillStyle = c.fill;
+    ctx.fill();
+  }
+
+  return canvas;
 }
 
 @customElement("ishihara-plate")
@@ -257,11 +266,23 @@ export class IshiharaPlate extends LitElement {
   @property({ type: Number })
   number = 42;
 
-  /** Color for the number dots */
+  /** Calibrated cone-isolating axis ("protan" | "deutan" | "tritan" | "control") */
+  @property({ type: String })
+  axis?: PlateAxis;
+
+  /** Contrast level in [0, 1] when `axis` is specified */
+  @property({ type: Number })
+  contrast = 1;
+
+  /** Sign (+1 or -1) along the cone axis */
+  @property({ type: Number })
+  polarity: 1 | -1 = 1;
+
+  /** Fallback color for the number dots when `axis` is omitted */
   @property({ type: String, attribute: "foreground-color" })
   foregroundColor = "#e05a47";
 
-  /** Color for the background dots */
+  /** Fallback color for the background dots when `axis` is omitted */
   @property({ type: String, attribute: "background-color" })
   backgroundColor = "#6fa86f";
 
@@ -278,6 +299,9 @@ export class IshiharaPlate extends LitElement {
   protected willUpdate(changedProps: PropertyValues<this>): void {
     if (
       changedProps.has("number") ||
+      changedProps.has("axis") ||
+      changedProps.has("contrast") ||
+      changedProps.has("polarity") ||
       changedProps.has("foregroundColor") ||
       changedProps.has("backgroundColor") ||
       changedProps.has("size") ||
@@ -285,6 +309,9 @@ export class IshiharaPlate extends LitElement {
     ) {
       this.circles = generateIshiharaCircles({
         value: this.number,
+        axis: this.axis,
+        contrast: this.contrast,
+        polarity: this.polarity,
         foregroundColor: this.foregroundColor,
         backgroundColor: this.backgroundColor,
         size: this.size,
