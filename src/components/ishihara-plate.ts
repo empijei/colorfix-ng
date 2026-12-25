@@ -53,7 +53,12 @@ function createNumberMask(
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return () => false;
+  if (!ctx) {
+    // TODO: handle this error and surface it to the user.
+    throw new Error(
+      "Failed to acquire 2D canvas context to render Ishihara mask.",
+    );
+  }
 
   // Single digits can be taller (64% of plate diameter) without their corners touching the circular rim;
   // multi-digit numbers start smaller (52%) to leave horizontal breathing room.
