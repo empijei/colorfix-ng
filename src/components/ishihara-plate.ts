@@ -50,19 +50,20 @@ function createNumberMask(
   text: string,
   size: number,
 ): (x: number, y: number) => boolean {
+  const dim = Math.max(1, Math.round(size));
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = dim;
+  canvas.height = dim;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return () => false;
 
-  let fontSize = size * (text.length === 1 ? 0.64 : 0.5);
+  let fontSize = dim * (text.length === 1 ? 0.64 : 0.5);
   const setFont = (px: number) => {
     ctx.font = `900 ${px}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
   };
   setFont(fontSize);
 
-  const maxWidth = size * 0.66;
+  const maxWidth = dim * 0.66;
   const measured = ctx.measureText(text);
   if (measured.width > maxWidth) {
     fontSize *= maxWidth / measured.width;
@@ -77,15 +78,15 @@ function createNumberMask(
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#000";
-  ctx.fillText(text, size / 2, size / 2 + yOffset);
+  ctx.fillText(text, dim / 2, dim / 2 + yOffset);
 
-  const { data } = ctx.getImageData(0, 0, size, size);
+  const { data, width, height } = ctx.getImageData(0, 0, dim, dim);
 
   return (x: number, y: number): boolean => {
     const px = Math.round(x);
     const py = Math.round(y);
-    if (px < 0 || py < 0 || px >= size || py >= size) return false;
-    return data[(py * size + px) * 4 + 3] > 128;
+    if (px < 0 || py < 0 || px >= width || py >= height) return false;
+    return data[(py * width + px) * 4 + 3] > 128;
   };
 }
 
@@ -100,6 +101,7 @@ export function generateIshiharaCircles({
   size = 400,
   seed,
 }: IshiharaOptions): IshiharaCircle[] {
+  const plateDim = Math.max(1, Math.round(size));
   const text = String(value);
   const resolvedSeed =
     seed ??
@@ -115,16 +117,16 @@ export function generateIshiharaCircles({
           jitterColor(isNumber ? fgHsl : bgHsl, r);
       })();
 
-  const isInsideNumber = createNumberMask(text, size);
+  const isInsideNumber = createNumberMask(text, plateDim);
 
-  const center = size / 2;
-  const plateRadius = size * 0.485;
-  const padding = Math.max(1.2, size * 0.004);
-  const maxRadius = size * 0.036;
-  const minRadius = size * 0.008;
+  const center = plateDim / 2;
+  const plateRadius = plateDim * 0.485;
+  const padding = Math.max(1.2, plateDim * 0.004);
+  const maxRadius = plateDim * 0.036;
+  const minRadius = plateDim * 0.008;
 
   const cellSize = maxRadius * 2 + padding;
-  const gridCols = Math.ceil(size / cellSize);
+  const gridCols = Math.ceil(plateDim / cellSize);
   const grid: IshiharaCircle[][] = Array.from(
     { length: gridCols * gridCols },
     () => [],
@@ -176,9 +178,9 @@ export function generateIshiharaCircles({
   };
 
   const passes = [
-    { minR: size * 0.022, maxR: maxRadius, attempts: 2400 },
-    { minR: size * 0.013, maxR: size * 0.022, attempts: 4800 },
-    { minR: minRadius, maxR: size * 0.013, attempts: 9000 },
+    { minR: plateDim * 0.022, maxR: maxRadius, attempts: 2400 },
+    { minR: plateDim * 0.013, maxR: plateDim * 0.022, attempts: 4800 },
+    { minR: minRadius, maxR: plateDim * 0.013, attempts: 9000 },
   ];
 
   for (const pass of passes) {
@@ -222,7 +224,7 @@ export function renderIshiharaToCanvas(
   canvasHeight = 440,
   bgColor = "#1f1f1f",
 ): HTMLCanvasElement {
-  const plateSize = Math.min(canvasWidth, canvasHeight) * 0.92;
+  const plateSize = Math.round(Math.min(canvasWidth, canvasHeight) * 0.92);
   const circles = generateIshiharaCircles({ ...options, size: plateSize });
 
   const canvas = document.createElement("canvas");

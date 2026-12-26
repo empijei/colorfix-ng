@@ -17,6 +17,12 @@ type PreviewSourceKind = "plate" | "swatches" | "scene" | "upload";
 @customElement("shader-preview")
 export class ShaderPreview extends LitElement {
   static styles = css`
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
     :host {
       display: block;
     }
@@ -253,14 +259,25 @@ export class ShaderPreview extends LitElement {
   @state() private uploadedImage: HTMLImageElement | null = null;
 
   private renderer: WebGlPreviewRenderer | null = null;
+  private initializedSourceKind = false;
   private dragging = false;
   private swatchesCanvas: HTMLCanvasElement | null = null;
   private sceneCanvas: HTMLCanvasElement | null = null;
 
-  protected firstUpdated(): void {
-    if (this.profile && this.profile.failedPlates.length > 0) {
-      this.sourceKind = "plate";
+  protected willUpdate(changed: PropertyValues): void {
+    if (!this.initializedSourceKind && this.profile) {
+      this.initializedSourceKind = true;
+      if (this.profile.failedPlates.length > 0) {
+        this.sourceKind = "plate";
+      }
     }
+    if (changed.has("profile")) {
+      this.selectedPlateIdx = 0;
+      this.revealNumber = false;
+    }
+  }
+
+  protected firstUpdated(): void {
     this.initRenderer();
     this.uploadCurrentSource();
     this.drawFrame();
@@ -273,13 +290,8 @@ export class ShaderPreview extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
-    if (changed.has("profile")) {
-      if (this.profile && this.profile.failedPlates.length > 0 && this.sourceKind === "plate") {
-        this.selectedPlateIdx = 0;
-      }
-      this.uploadCurrentSource();
-    }
     if (
+      changed.has("profile") ||
       changed.has("sourceKind") ||
       changed.has("selectedPlateIdx") ||
       changed.has("uploadedImage")
@@ -293,7 +305,6 @@ export class ShaderPreview extends LitElement {
     if (!this.canvasEl || this.renderer) return;
     try {
       this.renderer = new WebGlPreviewRenderer(this.canvasEl);
-      this.webglError = "";
     } catch (err) {
       this.webglError =
         err instanceof Error ? err.message : "Failed to initialize WebGL2.";

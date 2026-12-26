@@ -34,6 +34,12 @@ const STEPS: ReadonlyArray<{ id: AppStep; label: string }> = [
 @customElement("app-root")
 export class AppRoot extends LitElement {
   static styles = css`
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
     :host {
       display: block;
       max-width: 1080px;
@@ -63,40 +69,83 @@ export class AppRoot extends LitElement {
     }
 
     .stepper {
+      --chev: 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      overflow-x: auto;
       margin-bottom: 1.5rem;
       padding-bottom: 1rem;
       border-bottom: 1px solid var(--border);
     }
 
     .step-btn {
+      position: relative;
+      flex: 0 0 auto;
       font: inherit;
       font-size: 0.88rem;
-      padding: 0.48rem 0.9rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      line-height: 1.2;
+      white-space: nowrap;
+      border: 0;
+      padding: 0.58rem calc(1.15rem + var(--chev)) 0.58rem
+        calc(0.95rem + var(--chev));
+      margin-left: -9px;
+      background: var(--surface-elevated);
       color: var(--text-muted);
       cursor: pointer;
       font-weight: 500;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--chev)) 0,
+        100% 50%,
+        calc(100% - var(--chev)) 100%,
+        0 100%,
+        var(--chev) 50%
+      );
+      transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
     }
 
-    .step-btn:hover:not(:disabled) {
-      border-color: var(--border-strong);
+    .step-btn:first-child {
+      margin-left: 0;
+      padding-left: 1.05rem;
+      border-radius: 6px 0 0 6px;
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--chev)) 0,
+        100% 50%,
+        calc(100% - var(--chev)) 100%,
+        0 100%
+      );
+    }
+
+    .step-btn.completed {
       color: var(--text);
     }
 
-    .step-btn.active {
+    .step-btn:hover:not(:disabled):not(.active) {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .step-btn.active,
+    .step-btn.active:hover {
       background: var(--accent);
       color: var(--accent-text);
-      border-color: var(--accent);
-      font-weight: 600;
+      font-weight: 650;
+    }
+
+    .step-btn.active:hover {
+      opacity: 0.92;
+    }
+
+    .step-btn:focus-visible {
+      outline: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
 
     .step-btn:disabled {
-      opacity: 0.4;
+      opacity: 0.42;
       cursor: not-allowed;
     }
 
@@ -220,19 +269,27 @@ export class AppRoot extends LitElement {
       </header>
 
       <nav class="stepper" aria-label="Calibration steps">
-        ${STEPS.map((s) => {
-          const disabled = s.id !== "test" && !this.profile;
-          return html`
-            <button
-              type="button"
-              class="step-btn ${this.step === s.id ? "active" : ""}"
-              ?disabled=${disabled}
-              @click=${() => (this.step = s.id)}
-            >
-              ${s.label}
-            </button>
-          `;
-        })}
+        ${(() => {
+          const activeIdx = STEPS.findIndex((item) => item.id === this.step);
+          return STEPS.map((s, idx) => {
+            const disabled = s.id !== "test" && !this.profile;
+            const isActive = this.step === s.id;
+            const isCompleted = !isActive && idx < activeIdx && !disabled;
+            return html`
+              <button
+                type="button"
+                class="step-btn ${isActive ? "active" : ""} ${isCompleted
+                  ? "completed"
+                  : ""}"
+                aria-current=${isActive ? "step" : "false"}
+                ?disabled=${disabled}
+                @click=${() => (this.step = s.id)}
+              >
+                ${s.label}
+              </button>
+            `;
+          });
+        })()}
       </nav>
 
       <main

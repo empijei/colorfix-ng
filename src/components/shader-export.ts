@@ -292,7 +292,7 @@ export class ShaderExport extends LitElement {
               <button
                 type="button"
                 role="tab"
-                aria-selected=${t.id === this.target}
+                aria-selected=${t.id === this.target ? "true" : "false"}
                 class=${t.id === this.target ? "active" : ""}
                 @click=${() => this.selectTarget(t.id)}
               >

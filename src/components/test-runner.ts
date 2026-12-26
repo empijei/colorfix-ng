@@ -12,6 +12,12 @@ import {
 @customElement("test-runner")
 export class TestRunner extends LitElement {
   static styles = css`
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
     :host {
       display: block;
     }
@@ -227,14 +233,8 @@ export class TestRunner extends LitElement {
       color: var(--text-muted);
     }
 
-    .answer-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-
     .answer-input {
-      flex: 1;
-      min-width: 0;
+      width: 100%;
       font: inherit;
       font-size: 1.45rem;
       font-weight: 700;
@@ -530,26 +530,16 @@ export class TestRunner extends LitElement {
               shape stands out.
             </p>
 
-            <div class="answer-row">
-              <input
-                class="answer-input"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                placeholder="--"
-                aria-label="Number seen in plate"
-                .value=${this.inputText}
-                @input=${this.onInputChange}
-              />
-              <button
-                type="button"
-                class="primary"
-                ?disabled=${this.inputText.length === 0}
-                @click=${() => this.submitNumeric()}
-              >
-                Submit
-              </button>
-            </div>
+            <input
+              class="answer-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              placeholder="--"
+              aria-label="Number seen in plate"
+              .value=${this.inputText}
+              @input=${this.onInputChange}
+            />
 
             <div class="keypad" aria-label="Numeric keypad">
               ${["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(
@@ -567,7 +557,7 @@ export class TestRunner extends LitElement {
                 ?disabled=${this.inputText.length === 0}
                 @click=${() => this.submitNumeric()}
               >
-                OK
+                Submit
               </button>
             </div>
 
