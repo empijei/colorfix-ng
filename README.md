@@ -97,6 +97,27 @@ The shader generator outputs the same calibrated `vec3 colorfix(vec3 srgb)` core
 
 ---
 
+## Chrome Extension (Apply Shader to All Pages)
+
+A self-contained Manifest V3 Chrome extension is included in [`chrome-extension/`](./chrome-extension/) that compiles your generated `colorfix-ng` shader and applies it across all web pages in real time.
+
+### Install (Unpacked)
+
+1. Open `chrome://extensions` in Chrome (or any Chromium-based browser).
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `chrome-extension/` folder in this repository.
+
+### Usage
+
+- Click the **colorfix-ng** toolbar icon and either:
+  - Click **Sync from colorfix-ng Tab** to grab your active calibration automatically,
+  - Paste any exported `.glsl` shader (Generic, WebGL2, Hyprland, mpv, Picom, or custom `vec3 colorfix(vec3 srgb)`), or
+  - Load a downloaded `.glsl` shader or `.json` profile file.
+- The popup compiles and verifies the GLSL on the GPU via WebGL2 (with a draggable Before/After preview), translates it into a GPU-composited linear-light OKLab + Machado SVG filter applied via a full-viewport `backdrop-filter` overlay, and updates all open tabs immediately without reloading.
+- Press `Alt+Shift+C` to toggle correction globally, pause individual sites from the popup, and keep calibration accurate with automatic pause on the `colorfix-ng` app itself.
+
+---
+
 ## Architecture & Module Plan
 
 Built as a lightweight, zero-framework-bloat SPA using **Lit**, **TypeScript**, **WebGL2**, and **Rollup**:

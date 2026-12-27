@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>colorfix-ng Page Filter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <h1>colorfix-ng</h1>
+        <p>GLSL Page Shader Filter</p>
+      </div>
+      <label class="switch" title="Toggle filter globally (Alt+Shift+C)">
+        <input type="checkbox" id="master-toggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="site-bar" id="site-bar">
+      <div class="site-status">
+        <span class="dot" id="status-dot"></span>
+        <span id="site-status-text">Checking current page...</span>
+      </div>
+      <button type="button" class="btn-ghost btn-sm" id="site-toggle-btn" hidden>
+        Pause Site
+      </button>
+    </section>
+
+    <section class="card preview-card" id="preview-section" hidden>
+      <div class="card-head">
+        <span class="badge" id="profile-badge">No shader</span>
+        <span class="meta" id="axes-meta"></span>
+      </div>
+      <div class="canvas-wrap" id="preview-wrap" title="Drag to compare Original (left) vs Corrected (right)">
+        <canvas id="preview-canvas" width="340" height="132"></canvas>
+        <div class="preview-labels">
+          <span>Original</span>
+          <span>Corrected</span>
+        </div>
+      </div>
+      <div class="control-row">
+        <label for="intensity-slider">
+          Intensity <strong id="intensity-value">100%</strong>
+        </label>
+        <input
+          type="range"
+          id="intensity-slider"
+          min="0"
+          max="1.5"
+          step="0.05"
+          value="1"
+        />
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Shader Source</h2>
+        <button type="button" class="btn-link" id="toggle-editor-btn" hidden>
+          Edit GLSL
+        </button>
+      </div>
+
+      <div id="shader-editor-body">
+        <div class="quick-actions">
+          <button type="button" class="btn-secondary" id="sync-tab-btn">
+            Sync from colorfix-ng Tab
+          </button>
+          <label class="btn-secondary file-btn">
+            Load .glsl / .json
+            <input
+              type="file"
+              id="file-input"
+              accept=".glsl,.frag,.fs,.txt,.json,application/json,text/plain"
+            />
+          </label>
+        </div>
+
+        <textarea
+          id="glsl-input"
+          rows="7"
+          spellcheck="false"
+          placeholder="Paste any GLSL shader exported from colorfix-ng (Generic, WebGL2, Hyprland, mpv, Picom) or a Profile JSON..."
+        ></textarea>
+
+        <div class="editor-actions">
+          <button type="button" class="btn-primary" id="apply-btn">
+            Compile &amp; Apply to All Pages
+          </button>
+          <button type="button" class="btn-ghost" id="clear-btn" hidden>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="message" id="status-msg" hidden></div>
+    </section>
+
+    <details class="card advanced-card" id="advanced-section">
+      <summary>Advanced Settings</summary>
+      <div class="advanced-body">
+        <div class="field">
+          <label for="quality-select">Filter Engine</label>
+          <select id="quality-select">
+            <option value="exact">Exact OKLab + Machado (GPU SVG)</option>
+            <option value="fast">Fast 3×3 Linear Matrix</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="apply-mode-select">Page Injection Mode</label>
+          <select id="apply-mode-select">
+            <option value="overlay">Viewport Overlay (backdrop-filter)</option>
+            <option value="root">Page Root (html filter)</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="auto-pause-checkbox" checked />
+          <span>Auto-pause on colorfix-ng calibration app</span>
+        </label>
+        <p class="shortcut-hint">
+          Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> toggles globally.
+        </p>
+      </div>
+    </details>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
