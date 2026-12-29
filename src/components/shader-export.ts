@@ -44,7 +44,8 @@ export class ShaderExport extends LitElement {
     }
 
     button,
-    .file-btn {
+    .file-btn,
+    .btn-link {
       font: inherit;
       font-size: 0.88rem;
       cursor: pointer;
@@ -54,10 +55,14 @@ export class ShaderExport extends LitElement {
       background: var(--surface-elevated);
       color: var(--text);
       font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
     }
 
     button:hover,
-    .file-btn:hover {
+    .file-btn:hover,
+    .btn-link:hover {
       background: var(--border);
     }
 
@@ -159,6 +164,61 @@ export class ShaderExport extends LitElement {
       margin: 0;
       font-size: 0.88rem;
       color: var(--text-muted);
+    }
+
+    .extension-section {
+      margin-top: 1.5rem;
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .extension-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .extension-header h3 {
+      margin: 0 0 0.2rem;
+      font-size: 1rem;
+    }
+
+    .extension-header p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .extension-steps {
+      margin: 0.75rem 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .extension-steps summary {
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .extension-steps ol {
+      margin: 0.5rem 0 0;
+      padding-left: 1.25rem;
+    }
+
+    .extension-steps li {
+      margin: 0.2rem 0;
+    }
+
+    .extension-steps code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        monospace;
+      font-size: 0.82rem;
+      color: var(--text);
     }
 
     .status-msg {
@@ -324,6 +384,40 @@ export class ShaderExport extends LitElement {
         </div>
 
         <pre><code>${code}</code></pre>
+
+        <div class="extension-section">
+          <div class="extension-header">
+            <div>
+              <h3>Apply to All Websites (Chrome Extension)</h3>
+              <p>
+                Install the companion Chromium extension to run your calibrated
+                shader across every page in real time.
+              </p>
+            </div>
+            <a
+              class="btn-link"
+              href="./colorfix-ng-extension.zip"
+              download="colorfix-ng-extension.zip"
+            >
+              Download Extension (.zip)
+            </a>
+          </div>
+          <details class="extension-steps">
+            <summary>How to install</summary>
+            <ol>
+              <li>Unzip <code>colorfix-ng-extension.zip</code>.</li>
+              <li>
+                Open <code>chrome://extensions</code>, turn on
+                <strong>Developer mode</strong> (top right), and click
+                <strong>Load unpacked</strong>.
+              </li>
+              <li>
+                Select the unzipped folder, then open the extension popup and
+                click <strong>Sync from colorfix-ng Tab</strong>.
+              </li>
+            </ol>
+          </details>
+        </div>
 
         <div class="profile-section">
           <p>

@@ -103,9 +103,12 @@ A self-contained Manifest V3 Chrome extension is included in [`chrome-extension/
 
 ### Install (Unpacked)
 
-1. Open `chrome://extensions` in Chrome (or any Chromium-based browser).
-2. Enable **Developer mode** (top right).
-3. Click **Load unpacked** and select the `chrome-extension/` folder in this repository.
+1. Download the pre-packaged extension archive directly from GitHub Pages ([`colorfix-ng-extension.zip`](https://empijei.github.io/colorfix-ng/colorfix-ng-extension.zip)) and unzip it — or clone this repo and use the `chrome-extension/` folder directly.
+2. Open `chrome://extensions` in Chrome (or any Chromium-based browser).
+3. Enable **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder (or `chrome-extension/`).
+
+See [PRIVACY.md](./PRIVACY.md) for the extension's local-only privacy policy.
 
 ### Usage
 
@@ -153,7 +156,8 @@ npm run dev
 ### Scripts
 
 - `npm run dev` — Watch-compile TypeScript and start `@web/dev-server` for the SPA
-- `npm run build` — Compile TypeScript and build the production bundle into `dist/`
+- `npm run build` — Compile TypeScript, build the production bundle into `dist/`, and package `dist/colorfix-ng-extension.zip`
+- `npm run package:extension` — Package `chrome-extension/` into `dist/colorfix-ng-extension.zip` (ready for unpacked install or Chrome Web Store upload)
 - `npm run preview` — Serve the production bundle from `dist/`
 - `npm run typecheck` — Type-check with `tsc --noEmit`
 

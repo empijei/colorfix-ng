@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsc && concurrently -k -n tsc,wds \"tsc --watch --preserveWatchOutput\" \"web-dev-server\"",
-    "build": "tsc && rollup -c",
+    "build": "tsc && rollup -c && npm run package:extension",
+    "package:extension": "node scripts/package-extension.mjs",
     "preview": "web-dev-server --root-dir dist --app-index dist/index.html --open",
     "typecheck": "tsc --noEmit"
   },
